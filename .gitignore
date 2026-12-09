@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+.nuget/
+.nugethome/
+_nuget.config
+_doc*.txt
