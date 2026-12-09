@@ -5,80 +5,215 @@ internal static class Program
     private static void Main()
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
-        Console.WriteLine("Лабораторная работа №1. Товары и LINQ");
+        Lab1Session session = new();
+        while (true)
+        {
+            PrintMenu();
+            Console.Write("Номер задания (0 — выход): ");
+            string? input = Console.ReadLine();
+            if (input is null or "0") return;
+            if (!int.TryParse(input, out int taskNumber))
+            {
+                Console.WriteLine("Введите номер задания из меню.");
+                continue;
+            }
 
-        // Задания 1–2: описываем товар и заполняем его проверенными данными.
-        Console.WriteLine("\nЗадание 1. Модель Product с данными товара.");
-        Console.WriteLine("Задание 2. Заполнение объекта из консоли с проверкой.");
-        Product entered = CreateProduct();
-        // Задания 3–4: выводим карточку товара через ToString() из Main().
-        Console.WriteLine("Задание 3. Полное представление объекта через ToString():");
-        Console.WriteLine("Задание 4. Объект создан и выведен из Main():");
-        Console.WriteLine(entered);
+            bool knownTask = RunTask(taskNumber, session);
+            if (!knownTask)
+            {
+                Console.WriteLine(taskNumber == 5
+                    ? "В методичке первой лабораторной задания 5 нет."
+                    : "Такого задания нет в меню.");
+                continue;
+            }
 
-        // Задания 6–7: создаём случайный товар и выдаём товары по одному.
-        Console.WriteLine("\nЗадание 6. Случайный товар:");
-        Console.WriteLine(CreateRandomProduct());
-        Console.WriteLine("\nЗадание 7. Первые три товара бесконечного генератора:");
+            Console.WriteLine("\nНажмите Enter, чтобы вернуться к выбору задания.");
+            Console.ReadLine();
+        }
+    }
+
+    private static void PrintMenu()
+    {
+        Console.WriteLine("\nЛабораторная работа №1. Выберите одно задание:");
+        Console.WriteLine("1 — модель товара; 2 — ввод товара; 3 — ToString; 4 — вызов из Main");
+        Console.WriteLine("6 — случайный товар; 7 — IEnumerable и генератор; 8 — List");
+        Console.WriteLine("9 — два HashSet; 10 — операции над множествами; 11 — история цены");
+        Console.WriteLine("12 — дерево; 13 — обход в ширину; 14 — обход в глубину; 15 — статистика дерева");
+        Console.WriteLine("16 — LINQ; 17 — оценки; 18 — скидки по улице; 19 — скидки на покупки; 20 — покупки по году рождения");
+        Console.WriteLine("Задания 5 в методичке нет.");
+    }
+
+    private static bool RunTask(int number, Lab1Session session)
+    {
+        if (number is not (1 or 2 or 3 or 4 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20)) return false;
+        Console.WriteLine($"\nЗапуск задания {number}.");
+        switch (number)
+        {
+            case 1: RunTask1(); break;
+            case 2: RunTask2(); break;
+            case 3: RunTask3(); break;
+            case 4: RunTask4(); break;
+            case 6: RunTask6(); break;
+            case 7: RunTask7(); break;
+            case 8: RunTask8(session); break;
+            case 9: RunTask9(session); break;
+            case 10: RunTask10(session); break;
+            case 11: RunTask11(); break;
+            case 12: RunTask12(session); break;
+            case 13: RunTask13(session); break;
+            case 14: RunTask14(session); break;
+            case 15: RunTask15(session); break;
+            case 16: RunTask16(session); break;
+            case 17: RunSchoolGradesExample(); break;
+            case 18: RunStoreStreetExample(); break;
+            case 19: RunDiscountPurchasesExample(); break;
+            case 20: RunBirthYearPurchasesExample(); break;
+            default: return false;
+        }
+        return true;
+    }
+
+    private static void RunTask1()
+    {
+        Console.WriteLine("Задание 1. Карточка Product содержит числа, дату, строки, категорию и массив тегов.");
+        Console.WriteLine(CreateExampleProduct());
+    }
+
+    private static void RunTask2()
+    {
+        Console.WriteLine("Задание 2. Метод получает данные из консоли и возвращает заполненный Product.");
+        Product product = CreateProduct();
+        Console.WriteLine($"Создан товар с ID {product.Id}.");
+    }
+
+    private static void RunTask3()
+    {
+        Console.WriteLine("Задание 3. ToString() возвращает полное представление товара.");
+        Console.WriteLine(CreateExampleProduct().ToString());
+    }
+
+    private static void RunTask4()
+    {
+        Console.WriteLine("Задание 4. Main получает товар через CreateProduct() и выводит его.");
+        Product product = CreateProduct();
+        Console.WriteLine(product);
+    }
+
+    private static void RunTask6() => Console.WriteLine(CreateRandomProduct());
+
+    private static void RunTask7()
+    {
         foreach (Product product in GenerateProducts().Take(3)) Console.WriteLine(product);
+    }
 
-        // Задание 8: меняем список — добавляем, вставляем и удаляем товар.
-        Console.WriteLine("\nЗадание 8. Список товаров и три операции изменения:");
-        List<Product> products = GenerateProducts().Take(8).ToList();
-        products.Add(CreateRandomProduct());
-        products.Insert(1, CreateRandomProduct());
-        products.RemoveAt(products.Count - 1);
-        Console.WriteLine($"После операций в списке {products.Count} товаров.");
+    private static void RunTask8(Lab1Session session)
+    {
+        session.Products = GenerateProducts().Take(8).ToList();
+        session.Products.Add(CreateRandomProduct());
+        session.Products.Insert(1, CreateRandomProduct());
+        session.Products.RemoveAt(0);
+        Console.WriteLine($"После Add, Insert и RemoveAt в списке {session.Products.Count} товаров:");
+        foreach (Product product in session.Products) Console.WriteLine(product);
+    }
 
-        // Задания 9–10: делим товары на два множества и сравниваем их состав.
-        Console.WriteLine("\nЗадания 9–10. HashSet и операции над множествами:");
-        HashSet<Product> expensive = products.Where(p => p.Price >= 50_000).ToHashSet();
-        HashSet<Product> popular = products.Where(p => p.Quantity >= 40).ToHashSet();
-        Console.WriteLine($"Дорогие: {expensive.Count}; популярные: {popular.Count}");
-        Console.WriteLine($"Объединение: {expensive.Union(popular).Count()}; пересечение: {expensive.Intersect(popular).Count()}; только дорогие: {expensive.Except(popular).Count()}");
+    private static void RunTask9(Lab1Session session)
+    {
+        if (session.Products is null) { Console.WriteLine("Сначала выполните задание 8: список нужен для построения HashSet."); return; }
+        session.Expensive = session.Products.Where(p => p.Price >= 50_000).ToHashSet();
+        session.Popular = session.Products.Where(p => p.Quantity >= 40).ToHashSet();
+        PrintProductSet("Цена от 50 000", session.Expensive);
+        PrintProductSet("Остаток не меньше 40", session.Popular);
+    }
 
-        // Задание 11: Stack хранит цены по порядку; Pop отменяет последнее изменение.
-        Console.WriteLine("\nЗадание 11. История цены и отмена последнего изменения:");
-        Product tracked = products[0];
-        Dictionary<Product, Stack<decimal>> priceHistory = new() { [tracked] = new Stack<decimal>() };
-        priceHistory[tracked].Push(tracked.Price);
+    private static void RunTask10(Lab1Session session)
+    {
+        if (session.Expensive is null || session.Popular is null) { Console.WriteLine("Сначала выполните задание 9: требуются оба HashSet."); return; }
+        PrintProductSet("Объединение", session.Expensive.Union(session.Popular));
+        PrintProductSet("Пересечение", session.Expensive.Intersect(session.Popular));
+        PrintProductSet("Разность: дорогие без популярных", session.Expensive.Except(session.Popular));
+    }
+
+    private static void RunTask11()
+    {
+        Product tracked = CreateExampleProduct();
+        Dictionary<Product, Stack<decimal>> history = new() { [tracked] = new Stack<decimal>() };
+        history[tracked].Push(tracked.Price);
         tracked.Price += 100;
-        priceHistory[tracked].Push(tracked.Price);
+        history[tracked].Push(tracked.Price);
         tracked.Price += 200;
-        priceHistory[tracked].Push(tracked.Price);
-        Console.WriteLine($"Цена до отмены: {tracked.Price:F2}");
-        priceHistory[tracked].Pop();
-        tracked.Price = priceHistory[tracked].Peek();
-        Console.WriteLine($"Цена после Pop: {tracked.Price:F2}");
+        history[tracked].Push(tracked.Price);
+        Console.WriteLine($"Текущая цена: {tracked.Price:F2}");
+        history[tracked].Pop();
+        tracked.Price = history[tracked].Peek();
+        Console.WriteLine($"После отмены последнего изменения: {tracked.Price:F2}");
+    }
 
-        // Задания 12–14: строим дерево товаров и обходим его в ширину и глубину.
-        Console.WriteLine("\nЗадания 12–14. Иерархия и обходы в ширину/глубину:");
-        Product root = CreateRandomProduct();
-        Product childA = CreateRandomProduct();
-        Product childB = CreateRandomProduct();
-        Product grandchild = CreateRandomProduct();
-        root.AddChild(childA); root.AddChild(childB); childA.AddChild(grandchild);
-        Console.WriteLine("В ширину:");
-        foreach (Product p in TraverseBreadthFirst(root)) Console.WriteLine($"  {p.Name}");
-        Console.WriteLine("В глубину:");
-        foreach (Product p in TraverseDepthFirst(root)) Console.WriteLine($"  {p.Name}");
+    private static void RunTask12(Lab1Session session)
+    {
+        Product root = CreateExampleProduct();
+        Product childA = CreateExampleProduct(2, "Клавиатура");
+        Product childB = CreateExampleProduct(3, "Мышь");
+        Product grandchild = CreateExampleProduct(4, "Беспроводная мышь");
+        root.AddChild(childA);
+        root.AddChild(childB);
+        childA.AddChild(grandchild);
+        session.TreeRoot = root;
+        Console.WriteLine($"Корень: {root.Name}; дети: {string.Join(", ", root.Children.Select(x => x.Name))}");
+        Console.WriteLine($"Родитель {grandchild.Name}: {grandchild.Parent?.Name}");
+    }
 
-        // Задания 15–16: считаем сводку и показываем обязательные методы LINQ.
-        Console.WriteLine("\nЗадания 15–16. Статистика и LINQ:");
-        Console.WriteLine($"Всего: {products.Count}; новейший: {products.MaxBy(p => p.CreatedAt)!.CreatedAt:dd.MM.yyyy}; старейший: {products.MinBy(p => p.CreatedAt)!.CreatedAt:dd.MM.yyyy}; сумма остатков: {products.Sum(p => p.Quantity)}");
-        Console.WriteLine($"Where цена > 0: {products.Where(p => p.Price > 0).Count()}; OrderBy/ThenBy: {string.Join(", ", products.OrderBy(p => p.Category).ThenBy(p => p.Name).Take(3).Select(p => p.Name))}");
-        Console.WriteLine($"Select названий: {string.Join(", ", products.Select(p => p.Name).Take(3))}; Distinct категории: {string.Join(", ", products.Select(p => p.Category).Distinct())}");
-        Console.WriteLine($"First цена > 0: {products.First(p => p.Price > 0).Name}; Single введённый товар: {products.Append(entered).Single(p => ReferenceEquals(p, entered)).Name}");
-        Console.WriteLine($"Count={products.Count}; Min цена={products.Min(p => p.Price):F2}; Max цена={products.Max(p => p.Price):F2}; Average цена={products.Average(p => p.Price):F2}; Sum остатков={products.Sum(p => p.Quantity)}");
+    private static void RunTask13(Lab1Session session)
+    {
+        if (session.TreeRoot is null) { Console.WriteLine("Сначала выполните задание 12: оно создаёт дерево."); return; }
+        foreach (Product product in TraverseBreadthFirst(session.TreeRoot)) Console.WriteLine(product);
+    }
+
+    private static void RunTask14(Lab1Session session)
+    {
+        if (session.TreeRoot is null) { Console.WriteLine("Сначала выполните задание 12: оно создаёт дерево."); return; }
+        session.DepthFirstItems = TraverseDepthFirst(session.TreeRoot).ToList();
+        foreach (Product product in session.DepthFirstItems) Console.WriteLine(product);
+    }
+
+    private static void RunTask15(Lab1Session session)
+    {
+        if (session.DepthFirstItems is null) { Console.WriteLine("Сначала выполните задание 14: оно создаёт последовательность обхода в глубину."); return; }
+        List<Product> treeItems = session.DepthFirstItems;
+        Product latest = treeItems.MaxBy(p => p.CreatedAt)!;
+        Product earliest = treeItems.MinBy(p => p.CreatedAt)!;
+        Console.WriteLine($"Объектов: {treeItems.Count}");
+        Console.WriteLine($"Максимальная дата: {latest.CreatedAt:dd.MM.yyyy} ({latest.Name})");
+        Console.WriteLine($"Минимальная дата: {earliest.CreatedAt:dd.MM.yyyy} ({earliest.Name})");
+        Console.WriteLine($"Сумма количеств: {treeItems.Sum(p => p.Quantity)}");
+    }
+
+    private static void RunTask16(Lab1Session session)
+    {
+        if (session.Products is null) { Console.WriteLine("Сначала выполните задание 8: запросы LINQ используют его коллекцию товаров."); return; }
+        List<Product> products = session.Products;
+        Product selected = products[2];
+        Console.WriteLine($"Where: {string.Join(", ", products.Where(p => p.Price >= 10_000).Select(p => p.Name))}");
+        Console.WriteLine($"OrderBy/ThenBy: {string.Join(", ", products.OrderBy(p => p.Category).ThenBy(p => p.Name).Select(p => p.Name))}");
+        Console.WriteLine($"Select: {string.Join(", ", products.Select(p => p.Name))}");
+        Console.WriteLine($"Distinct: {string.Join(", ", products.Select(p => p.Category).Distinct())}");
+        Console.WriteLine($"First: {products.First(p => p.Quantity > 0).Name}; Single: {products.Single(p => ReferenceEquals(p, selected)).Name}");
+        Console.WriteLine($"Count={products.Count}; Min={products.Min(p => p.Price):F2}; Max={products.Max(p => p.Price):F2}; Average={products.Average(p => p.Price):F2}; Sum={products.Sum(p => p.Quantity)}");
         foreach (var group in products.GroupBy(p => p.Category))
-            Console.WriteLine($"Группа {group.Key}: {group.Count()} шт.; цена min/max/avg = {group.Min(p => p.Price):F2}/{group.Max(p => p.Price):F2}/{group.Average(p => p.Price):F2}; товары: {string.Join(", ", group.Select(p => p.Name))}");
+            Console.WriteLine($"Группа {group.Key}: объектов {group.Count()}, цена min/max/средняя {group.Min(p => p.Price):F2}/{group.Max(p => p.Price):F2}/{group.Average(p => p.Price):F2}; товары: {string.Join(", ", group.Select(p => p.Name))}");
+    }
 
-        // Задания 17–20: запускаем запросы для оценок, покупателей и покупок.
-        Console.WriteLine("\nЗадания 17–20. Предметные LINQ-запросы:");
-        RunSchoolGradesExample();
-        RunStoreStreetExample();
-        RunDiscountPurchasesExample();
-        RunBirthYearPurchasesExample();
+    private static Product CreateExampleProduct(int id = 1, string name = "Ноутбук") => new()
+    {
+        Id = id, Name = name, Price = 75_000m, Quantity = 12,
+        CreatedAt = new DateTime(2026, 9, id), Category = ProductCategory.Electronics,
+        Tags = ["Учебный пример", "В наличии"]
+    };
+
+    private static void PrintProductSet(string title, IEnumerable<Product> products)
+    {
+        Product[] items = products.ToArray();
+        Console.WriteLine($"{title} ({items.Length}):");
+        foreach (Product product in items) Console.WriteLine($"  {product.Name}, ID {product.Id}, {product.Price:F2} руб., остаток {product.Quantity}");
     }
 
     private static Product CreateProduct()
@@ -150,8 +285,12 @@ internal static class Program
         List<Discount> discounts = [new(1, "Север", 10), new(2, "Север", 0)];
         List<ItemPrice> prices = [new("A1", 199.99m, "Север"), new("A2", 250m, "Север")];
         List<Purchase> purchases = [new("A1", 1, "Север"), new("A2", 1, "Север"), new("A1", 2, "Север")];
-        var rows = from p in purchases join d in discounts on new { p.CustomerId, p.Store } equals new { d.CustomerId, d.Store } join item in prices on new { p.Article, p.Store } equals new { item.Article, item.Store } where d.Percent > 0 group (p, d, item) by new { p.CustomerId, p.Store } into g orderby g.Key.CustomerId, g.Key.Store select new { g.Key.CustomerId, g.Key.Store, Discount = g.Sum(x => decimal.Floor(x.item.Price * x.d.Percent / 100m)) };
-        foreach (var row in rows) Console.WriteLine($"Покупатель {row.CustomerId}, {row.Store}: скидка {row.Discount:F0} руб.");
+        var rows = (from p in purchases join d in discounts on new { p.CustomerId, p.Store } equals new { d.CustomerId, d.Store } join item in prices on new { p.Article, p.Store } equals new { item.Article, item.Store } where d.Percent > 0 group (p, d, item) by new { p.CustomerId, p.Store } into g orderby g.Key.CustomerId, g.Key.Store select new { g.Key.CustomerId, g.Key.Store, Discount = g.Sum(x => decimal.Floor(x.item.Price * x.d.Percent / 100m)) }).ToList();
+        string result = rows.Count == 0
+            ? "Требуемые данные не найдены"
+            : string.Join(Environment.NewLine, rows.Select(row => $"Покупатель {row.CustomerId}, {row.Store}: скидка {row.Discount:F0} руб."));
+        Console.WriteLine(result);
+        File.WriteAllText("Результат_задание19.txt", result);
     }
     private static void RunBirthYearPurchasesExample()
     {
@@ -161,6 +300,15 @@ internal static class Program
         List<Purchase> purchases = [new("A1", 1, "Север"), new("A2", 2, "Север")];
         var rows = from p in purchases join item in prices on new { p.Article, p.Store } equals new { item.Article, item.Store } join c in customers on p.CustomerId equals c.Id join d in discounts on new { p.CustomerId, p.Store } equals new { d.CustomerId, d.Store } into ds from d in ds.DefaultIfEmpty() group (item, d) by new { c.BirthYear, p.Store } into g orderby g.Key.BirthYear, g.Key.Store select new { g.Key.BirthYear, g.Key.Store, Total = g.Sum(x => x.item.Price - (x.d is null ? 0m : decimal.Floor(x.item.Price * x.d.Percent / 100m))) };
         foreach (var row in rows) Console.WriteLine($"{row.BirthYear}, {row.Store}: {row.Total:F2} руб.");
+    }
+
+    private sealed class Lab1Session
+    {
+        public List<Product>? Products { get; set; }
+        public HashSet<Product>? Expensive { get; set; }
+        public HashSet<Product>? Popular { get; set; }
+        public Product? TreeRoot { get; set; }
+        public List<Product>? DepthFirstItems { get; set; }
     }
 }
 

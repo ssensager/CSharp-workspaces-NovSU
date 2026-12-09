@@ -7,25 +7,47 @@ internal static class Program
     private static async Task Main()
     {
         Console.OutputEncoding = Encoding.UTF8;
-        Console.WriteLine("Практическая работа №2. Многопоточность и асинхронность. Вариант 2");
-        Console.WriteLine("\nЗадание 1. Два потока: минимум и максимум массива");
-        Task1TwoThreads();
-        Console.WriteLine("\nЗадание 2. Асинхронные источники, WhenAny/WhenAll и средний балл");
-        await Task2SourcesAsync();
-        Console.WriteLine("\nЗадание 3. Состояния задач, ошибка и отмена");
-        await Task3ErrorsAndCancellationAsync();
-        Console.WriteLine("\nЗадание 4. Mutex и общий файл журнала");
-        Task4MutexJournal();
-        Console.WriteLine("\nЗадание 5. ConcurrentQueue и общая статистика");
-        await Task5ConcurrentQueueAsync();
-        Console.WriteLine("\nЗадание 6. Обычный цикл и Parallel.For по строкам матрицы");
-        Task6ParallelMatrix();
-        Console.WriteLine("\nЗадание 7. IAsyncEnumerable и температуры по мере поступления");
-        await Task7AsyncStreamAsync();
-        Console.WriteLine("\nЗадание 8. ValueTask<string> и TaskCompletionSource<string>");
-        await Task8ValueTaskAndSignalAsync();
-        Console.WriteLine("\nЗадание 9. ConfigureAwait и асинхронное чтение файла");
-        await Task9ConfigureAwaitAsync();
+        while (true)
+        {
+            Console.WriteLine("\nПрактическая работа №2. Вариант 2");
+            Console.WriteLine("Выберите задание для запуска:");
+            Console.WriteLine("1 — Два потока: минимум и максимум");
+            Console.WriteLine("2 — Источники данных и WhenAny/WhenAll");
+            Console.WriteLine("3 — Ошибки и отмена группы задач");
+            Console.WriteLine("4 — Mutex и общий файл журнала");
+            Console.WriteLine("5 — ConcurrentQueue и общая статистика");
+            Console.WriteLine("6 — Parallel.For по строкам матрицы");
+            Console.WriteLine("7 — Асинхронный поток температур");
+            Console.WriteLine("8 — ValueTask и TaskCompletionSource");
+            Console.WriteLine("9 — ConfigureAwait и чтение файла");
+            Console.WriteLine("0 — Выход");
+            Console.Write("Номер задания: ");
+
+            string? input = Console.ReadLine();
+            if (input is null or "0") return;
+            if (!int.TryParse(input, out int choice) || choice is < 1 or > 9)
+            {
+                Console.WriteLine("Введите номер от 1 до 9 или 0 для выхода.");
+                continue;
+            }
+
+            Console.WriteLine($"\nЗапуск задания {choice}.");
+            switch (choice)
+            {
+                case 1: Task1TwoThreads(); break;
+                case 2: await Task2SourcesAsync(); break;
+                case 3: await Task3ErrorsAndCancellationAsync(); break;
+                case 4: Task4MutexJournal(); break;
+                case 5: await Task5ConcurrentQueueAsync(); break;
+                case 6: Task6ParallelMatrix(); break;
+                case 7: await Task7AsyncStreamAsync(); break;
+                case 8: await Task8ValueTaskAndSignalAsync(); break;
+                case 9: await Task9ConfigureAwaitAsync(); break;
+            }
+
+            Console.WriteLine("\nНажмите Enter, чтобы вернуться к выбору задания.");
+            Console.ReadLine();
+        }
     }
 
     private static void Task1TwoThreads()
@@ -86,11 +108,12 @@ internal static class Program
         if (cancelImmediately) cts.Cancel();
         if (cancelAfter) cts.CancelAfter(50);
         Task<int>[] jobs = divisors.Select(d => DivideAfterDelayAsync(d, cts.Token)).ToArray();
-        try { await Task.WhenAll(jobs); }
+        Task<int[]> allJobs = Task.WhenAll(jobs);
+        try { await allJobs; }
         catch (Exception ex) { Console.WriteLine($"{label}: {ex.GetType().Name}: {ex.Message}"); }
         Console.WriteLine($"{label}: " + string.Join("; ", jobs.Select((task, i) => $"100/{divisors[i]}={ (task.Status == TaskStatus.RanToCompletion ? task.Result.ToString() : "—") } [{task.Status}]")));
-        if (jobs.Any(t => t.Exception is not null))
-            foreach (Exception error in jobs.Where(t => t.Exception is not null).SelectMany(t => t.Exception!.InnerExceptions)) Console.WriteLine($"  Внутренняя ошибка: {error.GetType().Name}");
+        if (allJobs.Exception is not null)
+            foreach (Exception error in allJobs.Exception.InnerExceptions) Console.WriteLine($"  Ошибка из WhenAll.InnerExceptions: {error.GetType().Name}: {error.Message}");
     }
     private static async Task<int> DivideAfterDelayAsync(int divisor, CancellationToken token)
     {
