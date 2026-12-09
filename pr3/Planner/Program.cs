@@ -27,8 +27,8 @@ internal static class Program
         task.Priority = 5;
         Console.WriteLine($"Допустимая смена приоритета: {task.Priority}; вычисляемое свойство RemainingDays={task.RemainingDays}; поле DurationMinutes={task.DurationMinutes}.");
         try { task.Priority = 9; } catch (ArgumentOutOfRangeException ex) { Console.WriteLine($"Некорректное значение отвергнуто, состояние осталось {task.Priority}: {ex.Message}"); }
-        // Ошибка компиляции в отдельном примере: var bad = new Example { Id = 1 }; если у Example есть required Title.
-        // Ошибка компиляции: task.Title = "другое"; свойство init можно задать только при создании.
+        // Если у Example есть required Title, строка new Example { Id = 1 } не скомпилируется: Title не задан.
+        // Строка task.Title = "другое" не скомпилируется: init-свойство задают при создании объекта.
         ExplicitFieldExample explicitField = new() { Value = 5 };
         Console.WriteLine($"Обычное backing field свойство: {explicitField.Value}");
 
@@ -57,7 +57,7 @@ internal static class Program
         Console.WriteLine($"Дубликат ID 101 принят: {catalog.Add(new PersonalTask(101, "дубль", DateTime.Today, "нет"))}");
         Console.WriteLine($"Несуществующий ID: {catalog[999, true]?.Title ?? "null — не найден"}");
         try { Console.WriteLine(catalog[99].Title); } catch (ArgumentOutOfRangeException) { Console.WriteLine("Несуществующая позиция вызвала ArgumentOutOfRangeException."); }
-        // Не скомпилируется: Catalog<string> — string не реализует IIdentifiable.
+        // Ограничение where запрещает Catalog<string>: string не реализует IIdentifiable.
 
         Console.WriteLine("\n2.3.5 Ковариантность out и контрвариантность in");
         ISource<PersonalTask> narrowSource = new TaskSource<PersonalTask>(task);

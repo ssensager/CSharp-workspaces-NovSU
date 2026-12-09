@@ -7,22 +7,22 @@ internal static class Program
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         Console.WriteLine("Лабораторная работа №1. Товары и LINQ");
 
-        // Задание 1 — модель Product. Задание 2 — ввод с проверками.
+        // Задания 1–2: описываем товар и заполняем его проверенными данными.
         Console.WriteLine("\nЗадание 1. Модель Product с данными товара.");
         Console.WriteLine("Задание 2. Заполнение объекта из консоли с проверкой.");
         Product entered = CreateProduct();
-        // Задания 3 и 4 — форматированное представление и вызов из Main.
+        // Задания 3–4: выводим карточку товара через ToString() из Main().
         Console.WriteLine("Задание 3. Полное представление объекта через ToString():");
         Console.WriteLine("Задание 4. Объект создан и выведен из Main():");
         Console.WriteLine(entered);
 
-        // Задание 6: случайный товар. Задание 7: бесконечная последовательность.
+        // Задания 6–7: создаём случайный товар и выдаём товары по одному.
         Console.WriteLine("\nЗадание 6. Случайный товар:");
         Console.WriteLine(CreateRandomProduct());
         Console.WriteLine("\nЗадание 7. Первые три товара бесконечного генератора:");
         foreach (Product product in GenerateProducts().Take(3)) Console.WriteLine(product);
 
-        // Задание 8: конечный список, добавление, вставка, удаление по индексу.
+        // Задание 8: меняем список — добавляем, вставляем и удаляем товар.
         Console.WriteLine("\nЗадание 8. Список товаров и три операции изменения:");
         List<Product> products = GenerateProducts().Take(8).ToList();
         products.Add(CreateRandomProduct());
@@ -30,14 +30,14 @@ internal static class Program
         products.RemoveAt(products.Count - 1);
         Console.WriteLine($"После операций в списке {products.Count} товаров.");
 
-        // Задания 9–10: два множества и объединение, пересечение, разность.
+        // Задания 9–10: делим товары на два множества и сравниваем их состав.
         Console.WriteLine("\nЗадания 9–10. HashSet и операции над множествами:");
         HashSet<Product> expensive = products.Where(p => p.Price >= 50_000).ToHashSet();
         HashSet<Product> popular = products.Where(p => p.Quantity >= 40).ToHashSet();
         Console.WriteLine($"Дорогие: {expensive.Count}; популярные: {popular.Count}");
         Console.WriteLine($"Объединение: {expensive.Union(popular).Count()}; пересечение: {expensive.Intersect(popular).Count()}; только дорогие: {expensive.Except(popular).Count()}");
 
-        // Задание 11: Stack хранит историю цены; Pop отменяет последнее изменение.
+        // Задание 11: Stack хранит цены по порядку; Pop отменяет последнее изменение.
         Console.WriteLine("\nЗадание 11. История цены и отмена последнего изменения:");
         Product tracked = products[0];
         Dictionary<Product, Stack<decimal>> priceHistory = new() { [tracked] = new Stack<decimal>() };
@@ -51,7 +51,7 @@ internal static class Program
         tracked.Price = priceHistory[tracked].Peek();
         Console.WriteLine($"Цена после Pop: {tracked.Price:F2}");
 
-        // Задания 12–14: родитель/дети, обход в ширину очередью и DFS-рекурсией.
+        // Задания 12–14: строим дерево товаров и обходим его в ширину и глубину.
         Console.WriteLine("\nЗадания 12–14. Иерархия и обходы в ширину/глубину:");
         Product root = CreateRandomProduct();
         Product childA = CreateRandomProduct();
@@ -63,7 +63,7 @@ internal static class Program
         Console.WriteLine("В глубину:");
         foreach (Product p in TraverseDepthFirst(root)) Console.WriteLine($"  {p.Name}");
 
-        // Задания 15–16: агрегаты и все обязательные операторы LINQ.
+        // Задания 15–16: считаем сводку и показываем обязательные методы LINQ.
         Console.WriteLine("\nЗадания 15–16. Статистика и LINQ:");
         Console.WriteLine($"Всего: {products.Count}; новейший: {products.MaxBy(p => p.CreatedAt)!.CreatedAt:dd.MM.yyyy}; старейший: {products.MinBy(p => p.CreatedAt)!.CreatedAt:dd.MM.yyyy}; сумма остатков: {products.Sum(p => p.Quantity)}");
         Console.WriteLine($"Where цена > 0: {products.Where(p => p.Price > 0).Count()}; OrderBy/ThenBy: {string.Join(", ", products.OrderBy(p => p.Category).ThenBy(p => p.Name).Take(3).Select(p => p.Name))}");
@@ -73,7 +73,7 @@ internal static class Program
         foreach (var group in products.GroupBy(p => p.Category))
             Console.WriteLine($"Группа {group.Key}: {group.Count()} шт.; цена min/max/avg = {group.Min(p => p.Price):F2}/{group.Max(p => p.Price):F2}/{group.Average(p => p.Price):F2}; товары: {string.Join(", ", group.Select(p => p.Name))}");
 
-        // Задания 17–20: готовые примеры запросов к оценкам, покупателям и заказам.
+        // Задания 17–20: запускаем запросы для оценок, покупателей и покупок.
         Console.WriteLine("\nЗадания 17–20. Предметные LINQ-запросы:");
         RunSchoolGradesExample();
         RunStoreStreetExample();
@@ -115,8 +115,8 @@ internal static class Program
         return new Product { Id = r.Next(1, 1_000_000), Name = names[r.Next(names.Length)], Price = r.Next(100, 100_001), Quantity = r.Next(1, 101), CreatedAt = DateTime.Today.AddDays(-r.Next(0, 366)), Category = categories[r.Next(categories.Length)], Tags = [tags[r.Next(tags.Length)]] };
     }
 
-    // IEnumerable<T> — источник последовательности. yield return выдаёт элемент
-    // и приостанавливает метод, пока потребителю не понадобится следующий.
+    // IEnumerable<T> задаёт последовательность для перебора. yield return отдаёт
+    // элемент и сохраняет место, чтобы продолжить метод при следующем запросе.
     private static IEnumerable<Product> GenerateProducts() { while (true) yield return CreateRandomProduct(); }
 
     private static IEnumerable<Product> TraverseBreadthFirst(Product root)

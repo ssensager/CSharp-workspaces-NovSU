@@ -43,7 +43,7 @@ public abstract class WorkItem : IIdentifiable, ICompletable, ISummarizable
         }
     }
 
-    // field — контекстное ключевое слово C# 14 для скрытого backing field этого свойства.
+    // field — ключевое слово C# 14 для доступа к скрытому полю этого свойства.
     public int DurationMinutes
     {
         get => field;
@@ -75,7 +75,7 @@ public abstract class WorkItem : IIdentifiable, ICompletable, ISummarizable
     public string Summary() => $"#{Id} {Title} — {StateLabel}, приоритет {Priority}";
     public override string ToString() => $"{Kind} #{Id}: {Title}; срок {DueDate:dd.MM.yyyy}; {StateLabel}; оценка {CalculateEffort()} мин.";
 
-    // Демонстрация скрытия new: это отдельный эксперимент, основной сценарий использует override.
+    // В отдельном примере new скрывает метод базы; вызов зависит от типа ссылки.
     public string LabelForNewDemo() => "Метка базового класса";
 }
 
@@ -101,7 +101,7 @@ public sealed class TripTask : WorkItem
     public override int CalculateEffort() => checked(DurationMinutes + 60);
 }
 
-// Соседний пример обычного свойства с явно объявленным полем; смысл тот же, что у field выше.
+// Здесь показан тот же доступ к свойству через поле, объявленное вручную.
 public sealed class ExplicitFieldExample
 {
     private int _value;
@@ -159,7 +159,7 @@ public static class WorkItemExtensions
     public static string ToShortLabel(this WorkItem item) => $"{item.Id}: {item.Title}";
 }
 
-// C# 14 extension-блок добавляет вычисляемое свойство без изменения класса WorkItem.
+// Extension-блок C# 14 добавляет вычисляемое свойство для WorkItem.
 public static class WorkItemExtensionProperties
 {
     extension (WorkItem item)
