@@ -9,7 +9,7 @@ public sealed class ExplicitFieldExample
         get => _value;
         set
         {
-            if (value < 0) throw new ArgumentOutOfRangeException(nameof(value));
+            if (value < 0 || value > 1440) throw new ArgumentOutOfRangeException(nameof(value));
             _value = value;
         }
     }

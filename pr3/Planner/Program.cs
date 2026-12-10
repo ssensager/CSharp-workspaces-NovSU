@@ -10,14 +10,13 @@ internal static class Program
             PrintMenu();
             Console.Write("Выберите пункт меню (0 — выход): ");
             string? input = Console.ReadLine();
-            if (input is null or "0") return;
-            if (!int.TryParse(input, out int choice) || choice is < 1 or > 10)
+            if (input == null || input == "0") return;
+            if (!int.TryParse(input, out int choice) || choice < 1 || choice > 10)
             {
                 Console.WriteLine("Введите номер от 1 до 10 или 0 для выхода.");
                 continue;
             }
 
-            Console.WriteLine($"\nЗапуск проверки {choice}.");
             switch (choice)
             {
                 case 1: RunMainScenario(); break;
@@ -55,21 +54,18 @@ internal static class Program
 
     private static void RunMainScenario()
     {
-        Console.WriteLine("Планировщик помогает студенту вести список личных дел и поездок.");
-        Console.WriteLine("Для каждого дела задаются срок, приоритет и оценка длительности.");
-        Console.WriteLine("Пользователь отмечает начало или завершение задачи и получает сводку по списку.");
-        Console.WriteLine("Данные хранятся в памяти только во время запуска программы.");
-        Console.WriteLine("Правила: приоритет от 1 до 5, длительность от 0 до 1440 минут, завершённую задачу нельзя запустить снова.");
 
         Catalog<WorkItem> catalog = CreateCatalog(CreateBoard());
-        ((PersonalTask)catalog["TASK-101"]!).Start();
-        ((ICompletable)catalog["TASK-103"]!).Complete();
+        WorkItem report = catalog[0];
+        report.Start();
+        WorkItem call = catalog[2];
+        call.CompleteTask();
         Console.WriteLine("\nЗадачи в каталоге после запуска отчёта и завершения звонка:");
         foreach (WorkItem item in catalog) Console.WriteLine(item);
         foreach (var row in catalog.Select(x => new { x.Title, x.StateLabel, Effort = x.CalculateEffort() }))
             Console.WriteLine($"Сводка: {row.Title} — {row.StateLabel} — {row.Effort} мин.");
         // Ожидается: четыре задачи, две поездки, итоговая оценка времени — 405 минут.
-        Console.WriteLine($"Общая оценка времени: {catalog.Sum(x => x.CalculateEffort())} минут (ожидается 405).");
+        Console.WriteLine($"Общая оценка времени: {catalog.Sum(x => x.CalculateEffort())} минут.");
     }
 
     private static void RunPropertyDemo()
@@ -105,10 +101,12 @@ internal static class Program
         foreach (WorkItem item in board.Items)
         {
             item.Start();
+            if (item is TripTask trip)
+            {
+                Console.WriteLine($"Место назначения: {trip.Destination}.");
+            }
             Console.WriteLine($"{item.Kind}; затраты {item.CalculateEffort()} мин.; состояние {item.StateLabel}.");
         }
-        TripTask trip = (TripTask)board.Items.Single(x => x.Id == "TRIP-102");
-        if (trip is TripTask selectedTrip) Console.WriteLine($"Pattern matching получил место назначения: {selectedTrip.Destination}.");
 
         PersonalTask hidden = new("TASK-205", "Проверка new", DateTime.Today, "Напоминание") { DurationMinutes = 1 };
         WorkItem throughBase = hidden;
@@ -140,11 +138,12 @@ internal static class Program
         Console.WriteLine($"По позиции [0]: {catalog[0].Title}.");
         Console.WriteLine($"По ID [TRIP-102]: {foundById ?? "не найден"}.");
         bool duplicateAdded = catalog.Add(new PersonalTask("TASK-101", "Повторный ID", DateTime.Today, "Нет"));
-        Console.WriteLine($"Повторный ID добавлен: {duplicateAdded} (ожидается false).");
+        Console.WriteLine($"Повторный ID добавлен: {duplicateAdded}.");
         Console.WriteLine($"Отсутствующий ID возвращает: {missingById ?? "null"}.");
         try { Console.WriteLine(catalog[99].Title); }
         catch (ArgumentOutOfRangeException) { Console.WriteLine("Отсутствующая позиция вызывает ArgumentOutOfRangeException."); }
-        // Catalog<string> не компилируется: string не реализует IIdentifiable, требуемый where.
+        // Catalog<string> invalid = new Catalog<string>(); // string не реализует IIdentifiable.
+        // Ограничение where позволяет контейнеру обращаться к item.Id.
     }
 
     private static void RunVarianceDemo()
@@ -169,7 +168,7 @@ internal static class Program
         CategoryCode different = new("TRIP", "Поездки");
         HashSet<CategoryCode> codes = [first, equal, different];
         // Ожидается: равные коды дают один элемент множества, разные — второй.
-        Console.WriteLine($"Equals={first.Equals(equal)}; == {first == equal}; HashSet.Count={codes.Count} (ожидается 2).");
+        Console.WriteLine($"Equals={first.Equals(equal)}; == {first == equal}; HashSet.Count={codes.Count}.");
         Console.WriteLine($"Хеши равных совпали: {first.GetHashCode() == equal.GetHashCode()}; сравнение с null: {first == null}.");
     }
 
@@ -196,7 +195,7 @@ internal static class Program
         Console.WriteLine("2.3.8 Классический метод расширения и свойство из extension-блока.");
         PlannerBoard board = CreateBoard();
         WorkItem task = board.Items[0];
-        // Ожидается: методы расширения возвращают подпись и состояние срока; partial-свойство считает задачи.
+        // Ожидается: методы расширения возвращают подпись и состояние срока; partial-свойство выводит число задач.
         Console.WriteLine($"Подпись: {task.ToShortLabel()}.");
         Console.WriteLine($"Срок: {task.IsOverdue}; {board.BoardName}.");
         board.ShowWelcome();

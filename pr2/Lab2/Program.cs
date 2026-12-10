@@ -24,15 +24,14 @@ internal static class Program
             Console.Write("Номер задания: ");
 
             string? input = Console.ReadLine();
-            if (input is null or "0") return;
-            if (!int.TryParse(input, out int choice) || choice is < 1 or > 9)
+            if (input == null || input == "0") return;
+            if (!int.TryParse(input, out int choice) || choice < 1 || choice > 9)
             {
                 Console.WriteLine("Введите номер от 1 до 9 или 0 для выхода.");
                 continue;
             }
 
-            Console.WriteLine($"\nЗапуск задания {choice}.");
-            switch (choice)
+                switch (choice)
             {
                 case 1: Task1TwoThreads(); break;
                 case 2: await Task2SourcesAsync(); break;
@@ -72,9 +71,12 @@ internal static class Program
             Thread.Sleep(100);
             Console.WriteLine("Поток максимума закончил работу");
         });
-        minimumThread.Start(); maximumThread.Start();
-        minimumThread.Join(); maximumThread.Join();
-        Console.WriteLine($"Минимум={min}, максимум={max} (ожидалось 1 и 8)");
+        minimumThread.Start();
+        maximumThread.Start();
+        // Join ждёт завершения потока, чтобы прочитать его результат.
+        minimumThread.Join();
+        maximumThread.Join();
+        Console.WriteLine($"Минимум={min}, максимум={max}");
     }
 
     private static async Task Task2SourcesAsync()
@@ -87,7 +89,7 @@ internal static class Program
         int[][] all = await Task.WhenAll(a, b, c);
         int[] scores = all.SelectMany(x => x).ToArray();
         (double average, int atLeast80) = await Task.Run(() => (scores.Average(), scores.Count(x => x >= 80)));
-        Console.WriteLine($"Все баллы: {string.Join(", ", scores)}; среднее={average:F0}; оценок >= 80: {atLeast80} (ожидалось 80 и 4)");
+        Console.WriteLine($"Все баллы: {string.Join(", ", scores)}; среднее={average:F0}; оценок >= 80: {atLeast80}");
     }
     private static async Task<int[]> LoadScoresAsync(int[] scores, int delayMs)
     {
@@ -110,10 +112,33 @@ internal static class Program
         Task<int>[] jobs = divisors.Select(d => DivideAfterDelayAsync(d, cts.Token)).ToArray();
         Task<int[]> allJobs = Task.WhenAll(jobs);
         try { await allJobs; }
-        catch (Exception ex) { Console.WriteLine($"{label}: {ex.GetType().Name}: {ex.Message}"); }
-        Console.WriteLine($"{label}: " + string.Join("; ", jobs.Select((task, i) => $"100/{divisors[i]}={ (task.Status == TaskStatus.RanToCompletion ? task.Result.ToString() : "—") } [{task.Status}]")));
-        if (allJobs.Exception is not null)
-            foreach (Exception error in allJobs.Exception.InnerExceptions) Console.WriteLine($"  Ошибка из WhenAll.InnerExceptions: {error.GetType().Name}: {error.Message}");
+        catch (DivideByZeroException)
+        {
+            Console.WriteLine($"{label}: деление на ноль.");
+        }
+        catch (OperationCanceledException)
+        {
+            Console.WriteLine($"{label}: операции отменены.");
+        }
+        for (int i = 0; i < jobs.Length; i++)
+        {
+            Task<int> job = jobs[i];
+            Console.Write($"100/{divisors[i]}: {job.Status}");
+            if (job.Status == TaskStatus.RanToCompletion)
+            {
+                Console.Write($", результат {job.Result}");
+            }
+            Console.WriteLine();
+        }
+
+        // await выбрасывает одну ошибку, а WhenAll хранит все ошибки группы.
+        if (allJobs.Exception != null)
+        {
+            foreach (Exception error in allJobs.Exception.InnerExceptions)
+            {
+                Console.WriteLine(error.Message);
+            }
+        }
     }
     private static async Task<int> DivideAfterDelayAsync(int divisor, CancellationToken token)
     {
@@ -141,8 +166,8 @@ internal static class Program
         })).ToArray();
         Task.WaitAll(writers);
         string[] lines = File.ReadAllLines(path, Encoding.UTF8);
-        Console.WriteLine($"Файл содержит {lines.Length} строк (ожидалось 15). Первые строки:");
-        foreach (string line in lines.Take(5)) Console.WriteLine($"  {line}");
+        Console.WriteLine($"Файл содержит {lines.Length} строк:");
+        foreach (string line in lines) Console.WriteLine($"  {line}");
     }
 
     private static async Task Task5ConcurrentQueueAsync()
@@ -160,7 +185,7 @@ internal static class Program
             }
         })).ToArray();
         await Task.WhenAll(workers);
-        Console.WriteLine($"Обработано: {processed} (ожидалось 100)");
+        Console.WriteLine($"Обработано: {processed}");
         foreach (var item in categories.OrderBy(x => x.Key)) Console.WriteLine($"{item.Key}: {item.Value}");
     }
 
@@ -174,39 +199,47 @@ internal static class Program
         long total = 0;
         Parallel.ForEach(parallel, value => Interlocked.Add(ref total, value));
         Console.WriteLine($"Обычный цикл: [{string.Join(", ", sequential)}]");
-        Console.WriteLine($"Parallel.For: [{string.Join(", ", parallel)}]; массивы совпали: {sequential.SequenceEqual(parallel)}; сумма={total} (ожидалось 45)");
+        Console.WriteLine($"Parallel.For: [{string.Join(", ", parallel)}]; массивы совпали: {sequential.SequenceEqual(parallel)}; сумма={total}");
     }
 
     private static async Task Task7AsyncStreamAsync()
     {
-        double sum = 0; int count = 0;
+        double sum = 0;
+        int count = 0;
         await foreach (int temperature in TemperaturesAsync())
         {
-            sum += temperature; count++;
+            sum += temperature;
+            count++;
             Console.WriteLine($"Получено {temperature}; среднее сейчас {sum / count:F2}");
         }
-        Console.WriteLine($"Полный проход: среднее {sum / count:F0} (ожидалось 21)");
+        Console.WriteLine($"Полный проход: среднее {sum / count:F0}");
 
-        sum = 0; count = 0;
+        sum = 0;
+        count = 0;
         await foreach (int temperature in TemperaturesAsync())
         {
-            sum += temperature; count++;
+            sum += temperature;
+            count++;
             if (count == 3) break;
         }
-        Console.WriteLine($"После break на третьем значении: {sum / count:F2} (ожидалось примерно 19,33)");
+        Console.WriteLine($"После break на третьем значении: {sum / count:F2}");
 
-        sum = 0; count = 0;
-        using CancellationTokenSource cts = new(); cts.CancelAfter(250);
+        sum = 0;
+        count = 0;
+        using CancellationTokenSource cts = new();
+        cts.CancelAfter(250);
         try
         {
             await foreach (int temperature in TemperaturesAsync().WithCancellation(cts.Token))
             {
-                sum += temperature; count++;
+                sum += temperature;
+                count++;
                 Console.WriteLine($"Накапливаем поток: среднее {sum / count:F2}");
             }
         }
         catch (OperationCanceledException) { Console.WriteLine($"Источник отменён; получено {count}, среднее {(count == 0 ? "данных нет" : (sum / count).ToString("F2"))}"); }
     }
+    // EnumeratorCancellation передаёт токен из WithCancellation в генератор.
     private static async IAsyncEnumerable<int> TemperaturesAsync([EnumeratorCancellation] CancellationToken token = default)
     {
         foreach (int value in new[] { 18, 21, 19, 25, 22 })

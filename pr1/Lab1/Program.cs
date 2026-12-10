@@ -4,6 +4,7 @@ internal static class Program
 {
     private static void Main()
     {
+        Console.InputEncoding = System.Text.Encoding.UTF8;
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         Lab1Session session = new();
         while (true)
@@ -11,19 +12,21 @@ internal static class Program
             PrintMenu();
             Console.Write("Номер задания (0 — выход): ");
             string? input = Console.ReadLine();
-            if (input is null or "0") return;
+            if (input == null || input == "0") return;
             if (!int.TryParse(input, out int taskNumber))
             {
                 Console.WriteLine("Введите номер задания из меню.");
                 continue;
             }
 
-            bool knownTask = RunTask(taskNumber, session);
-            if (!knownTask)
+            if (taskNumber == 4)
             {
-                Console.WriteLine(taskNumber == 5
-                    ? "В методичке первой лабораторной задания 5 нет."
-                    : "Такого задания нет в меню.");
+                Product product = CreateProduct();
+                Console.WriteLine(product);
+            }
+            else if (!RunTask(taskNumber, session))
+            {
+                Console.WriteLine("Такого задания нет в меню.");
                 continue;
             }
 
@@ -40,19 +43,15 @@ internal static class Program
         Console.WriteLine("9 — два HashSet; 10 — операции над множествами; 11 — история цены");
         Console.WriteLine("12 — дерево; 13 — обход в ширину; 14 — обход в глубину; 15 — статистика дерева");
         Console.WriteLine("16 — LINQ; 17 — оценки; 18 — скидки по улице; 19 — скидки на покупки; 20 — покупки по году рождения");
-        Console.WriteLine("Задания 5 в методичке нет.");
     }
 
     private static bool RunTask(int number, Lab1Session session)
     {
-        if (number is not (1 or 2 or 3 or 4 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20)) return false;
-        Console.WriteLine($"\nЗапуск задания {number}.");
         switch (number)
         {
             case 1: RunTask1(); break;
             case 2: RunTask2(); break;
             case 3: RunTask3(); break;
-            case 4: RunTask4(); break;
             case 6: RunTask6(); break;
             case 7: RunTask7(); break;
             case 8: RunTask8(session); break;
@@ -75,28 +74,18 @@ internal static class Program
 
     private static void RunTask1()
     {
-        Console.WriteLine("Задание 1. Карточка Product содержит числа, дату, строки, категорию и массив тегов.");
         Console.WriteLine(CreateExampleProduct());
     }
 
     private static void RunTask2()
     {
-        Console.WriteLine("Задание 2. Метод получает данные из консоли и возвращает заполненный Product.");
         Product product = CreateProduct();
         Console.WriteLine($"Создан товар с ID {product.Id}.");
     }
 
     private static void RunTask3()
     {
-        Console.WriteLine("Задание 3. ToString() возвращает полное представление товара.");
         Console.WriteLine(CreateExampleProduct().ToString());
-    }
-
-    private static void RunTask4()
-    {
-        Console.WriteLine("Задание 4. Main получает товар через CreateProduct() и выводит его.");
-        Product product = CreateProduct();
-        Console.WriteLine(product);
     }
 
     private static void RunTask6() => Console.WriteLine(CreateRandomProduct());
@@ -109,6 +98,8 @@ internal static class Program
     private static void RunTask8(Lab1Session session)
     {
         session.Products = GenerateProducts().Take(8).ToList();
+        session.Expensive = null;
+        session.Popular = null;
         session.Products.Add(CreateRandomProduct());
         session.Products.Insert(1, CreateRandomProduct());
         session.Products.RemoveAt(0);
@@ -158,6 +149,7 @@ internal static class Program
         root.AddChild(childB);
         childA.AddChild(grandchild);
         session.TreeRoot = root;
+        session.DepthFirstItems = null;
         Console.WriteLine($"Корень: {root.Name}; дети: {string.Join(", ", root.Children.Select(x => x.Name))}");
         Console.WriteLine($"Родитель {grandchild.Name}: {grandchild.Parent?.Name}");
     }
@@ -193,11 +185,12 @@ internal static class Program
         List<Product> products = session.Products;
         Product selected = products[2];
         Console.WriteLine($"Where: {string.Join(", ", products.Where(p => p.Price >= 10_000).Select(p => p.Name))}");
+        Console.WriteLine($"OrderBy: {string.Join(", ", products.OrderBy(p => p.Price).Select(p => p.Name))}");
         Console.WriteLine($"OrderBy/ThenBy: {string.Join(", ", products.OrderBy(p => p.Category).ThenBy(p => p.Name).Select(p => p.Name))}");
         Console.WriteLine($"Select: {string.Join(", ", products.Select(p => p.Name))}");
         Console.WriteLine($"Distinct: {string.Join(", ", products.Select(p => p.Category).Distinct())}");
         Console.WriteLine($"First: {products.First(p => p.Quantity > 0).Name}; Single: {products.Single(p => ReferenceEquals(p, selected)).Name}");
-        Console.WriteLine($"Count={products.Count}; Min={products.Min(p => p.Price):F2}; Max={products.Max(p => p.Price):F2}; Average={products.Average(p => p.Price):F2}; Sum={products.Sum(p => p.Quantity)}");
+        Console.WriteLine($"Count={products.Count()}; Min={products.Min(p => p.Price):F2}; Max={products.Max(p => p.Price):F2}; Average={products.Average(p => p.Price):F2}; Sum={products.Sum(p => p.Quantity)}");
         foreach (var group in products.GroupBy(p => p.Category))
             Console.WriteLine($"Группа {group.Key}: объектов {group.Count()}, цена min/max/средняя {group.Min(p => p.Price):F2}/{group.Max(p => p.Price):F2}/{group.Average(p => p.Price):F2}; товары: {string.Join(", ", group.Select(p => p.Name))}");
     }
@@ -239,7 +232,7 @@ internal static class Program
     private static string ReadText(string prompt) { Console.Write(prompt); return Console.ReadLine() ?? ""; }
     private static int ReadInt(string prompt, int min) { while (true) { Console.Write(prompt); if (int.TryParse(Console.ReadLine(), out int n) && n >= min) return n; Console.WriteLine($"Введите целое число не меньше {min}."); } }
     private static decimal ReadDecimal(string prompt, decimal min) { while (true) { Console.Write(prompt); if (decimal.TryParse(Console.ReadLine(), NumberStyles.Number, CultureInfo.CurrentCulture, out decimal n) && n >= min) return n; Console.WriteLine("Введите корректное неотрицательное число."); } }
-    private static DateTime ReadDate(string prompt) { while (true) { Console.Write(prompt); if (DateTime.TryParse(Console.ReadLine(), CultureInfo.CurrentCulture, out DateTime d)) return d; Console.WriteLine("Введите дату, например 09.12.2026."); } }
+    private static DateTime ReadDate(string prompt) { while (true) { Console.Write(prompt); if (DateTime.TryParseExact(Console.ReadLine(), "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime d)) return d; Console.WriteLine("Введите дату, например 09.12.2026."); } }
 
     private static Product CreateRandomProduct()
     {
@@ -252,17 +245,38 @@ internal static class Program
 
     // IEnumerable<T> задаёт последовательность для перебора. yield return отдаёт
     // элемент и сохраняет место, чтобы продолжить метод при следующем запросе.
-    private static IEnumerable<Product> GenerateProducts() { while (true) yield return CreateRandomProduct(); }
+    private static IEnumerable<Product> GenerateProducts()
+    {
+        while (true)
+        {
+            yield return CreateRandomProduct();
+        }
+    }
 
     private static IEnumerable<Product> TraverseBreadthFirst(Product root)
     {
-        Queue<Product> queue = new(); queue.Enqueue(root);
-        while (queue.Count > 0) { Product current = queue.Dequeue(); yield return current; foreach (Product child in current.Children) queue.Enqueue(child); }
+        Queue<Product> queue = new Queue<Product>();
+        queue.Enqueue(root);
+        while (queue.Count > 0)
+        {
+            Product current = queue.Dequeue();
+            yield return current;
+            foreach (Product child in current.Children)
+            {
+                queue.Enqueue(child);
+            }
+        }
     }
     private static IEnumerable<Product> TraverseDepthFirst(Product node)
     {
         yield return node;
-        foreach (Product child in node.Children) foreach (Product nested in TraverseDepthFirst(child)) yield return nested;
+        foreach (Product child in node.Children)
+        {
+            foreach (Product nested in TraverseDepthFirst(child))
+            {
+                yield return nested;
+            }
+        }
     }
 
     private static void RunSchoolGradesExample()
