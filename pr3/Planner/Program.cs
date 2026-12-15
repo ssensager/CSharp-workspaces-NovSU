@@ -1,237 +1,504 @@
-namespace Planner;
-
-internal static class Program
+﻿class Program
 {
-    private static void Main()
+    static void Main()
     {
-        Console.OutputEncoding = System.Text.Encoding.UTF8;
-        while (true)
+        RunPropertyDemo();
+        RunInheritanceDemo();
+        RunInterfaceDemo();
+        RunCatalogDemo();
+        RunVarianceDemo();
+        RunEqualityDemo();
+        RunOperatorsDemo();
+        RunExtensionDemo();
+        RunRecordDemo();
+        RunMainScenario();
+    }
+
+    static void RunPropertyDemo()
+    {
+        Console.WriteLine("=== 2.3.1. Свойства ===");
+
+        WorkItem task = new PersonalTask(
+            "TASK-001",
+            "Сделать лабораторную",
+            DateTime.Today.AddDays(2)
+        )
         {
-            PrintMenu();
-            Console.Write("Выберите пункт меню (0 — выход): ");
-            string? input = Console.ReadLine();
-            if (input == null || input == "0") return;
-            if (!int.TryParse(input, out int choice) || choice < 1 || choice > 10)
-            {
-                Console.WriteLine("Введите номер от 1 до 10 или 0 для выхода.");
-                continue;
-            }
-
-            switch (choice)
-            {
-                case 1: RunMainScenario(); break;
-                case 2: RunPropertyDemo(); break;
-                case 3: RunInheritanceDemo(); break;
-                case 4: RunInterfaceDemo(); break;
-                case 5: RunCatalogDemo(); break;
-                case 6: RunVarianceDemo(); break;
-                case 7: RunEqualityDemo(); break;
-                case 8: RunDurationDemo(); break;
-                case 9: RunExtensionDemo(); break;
-                case 10: RunRecordDemo(); break;
-            }
-
-            Console.WriteLine("\nНажмите Enter, чтобы вернуться к выбору проверки.");
-            Console.ReadLine();
-        }
-    }
-
-    private static void PrintMenu()
-    {
-        Console.WriteLine("\nПрактическая работа №3. Планировщик дел и поездок");
-        Console.WriteLine("1 — основной сценарий приложения");
-        Console.WriteLine("2 — 2.3.1: свойства и создание объектов");
-        Console.WriteLine("3 — 2.3.2: наследование и полиморфизм");
-        Console.WriteLine("4 — 2.3.3: интерфейсы");
-        Console.WriteLine("5 — 2.3.4: Catalog<T> и индексаторы");
-        Console.WriteLine("6 — 2.3.5: вариантность интерфейсов");
-        Console.WriteLine("7 — 2.3.6: равенство и HashSet");
-        Console.WriteLine("8 — 2.3.7: тип длительности и операторы");
-        Console.WriteLine("9 — 2.3.8: расширения и partial");
-        Console.WriteLine("10 — 2.3.9: record и анонимная сводка");
-        Console.WriteLine("0 — выход");
-    }
-
-    private static void RunMainScenario()
-    {
-
-        Catalog<WorkItem> catalog = CreateCatalog(CreateBoard());
-        WorkItem report = catalog[0];
-        report.Start();
-        WorkItem call = catalog[2];
-        call.CompleteTask();
-        Console.WriteLine("\nЗадачи в каталоге после запуска отчёта и завершения звонка:");
-        foreach (WorkItem item in catalog) Console.WriteLine(item);
-        foreach (var row in catalog.Select(x => new { x.Title, x.StateLabel, Effort = x.CalculateEffort() }))
-            Console.WriteLine($"Сводка: {row.Title} — {row.StateLabel} — {row.Effort} мин.");
-        // Ожидается: четыре задачи, две поездки, итоговая оценка времени — 405 минут.
-        Console.WriteLine($"Общая оценка времени: {catalog.Sum(x => x.CalculateEffort())} минут.");
-    }
-
-    private static void RunPropertyDemo()
-    {
-        Console.WriteLine("2.3.1 Свойства и создание объектов. Приоритет допустим в диапазоне 1–5.");
-        PersonalTask task = new("TASK-201", "Подготовить отчёт", DateTime.Today.AddDays(2), "Вечером повторить план")
-        {
-            Priority = 4,
-            DurationMinutes = 90
+            Priority = 3,
+            DurationMinutes = 60
         };
-        task.Priority = 5;
-        task.DurationMinutes = 95;
-        // Ожидается: допустимые значения сохраняются, а ошибки не меняют 5 и 95.
-        Console.WriteLine($"Допустимые изменения: приоритет {task.Priority}, длительность {task.DurationMinutes} минут, дней до срока {task.RemainingDays}.");
-        try { task.Priority = 9; }
-        catch (ArgumentOutOfRangeException ex) { Console.WriteLine($"Приоритет отклонён; сохранилось {task.Priority}: {ex.Message}"); }
-        try { task.DurationMinutes = 1441; }
-        catch (ArgumentOutOfRangeException ex) { Console.WriteLine($"Длительность отклонена; сохранилось {task.DurationMinutes}: {ex.Message}"); }
 
-        RequiredTitleExample required = new() { Id = "REQ-1", Title = "Пример required" };
-        Console.WriteLine($"required заполнен при создании: {required.Id}, {required.Title}.");
-        // RequiredTitleExample missing = new() { Id = "REQ-2" }; // CS9035: не задан required Title.
-        // task.Title = "Другое название"; // init-свойство задают при создании объекта.
-        ExplicitFieldExample ordinaryProperty = new() { Value = 5 };
-        Console.WriteLine($"Свойство с объявленным вручную полем: {ordinaryProperty.Value}.");
-    }
-
-    private static void RunInheritanceDemo()
-    {
-        Console.WriteLine("2.3.2 Цикл вызывает CalculateEffort() и Start() для разных наследников.");
-        PlannerBoard board = CreateBoard();
-        // Ожидается: личные дела выводят напоминание, обе разновидности считают свою трудоёмкость.
-        foreach (WorkItem item in board.Items)
+        // Проверка недопустимых значений
+        try
         {
-            item.Start();
-            if (item is TripTask trip)
-            {
-                Console.WriteLine($"Место назначения: {trip.Destination}.");
-            }
-            Console.WriteLine($"{item.Kind}; затраты {item.CalculateEffort()} мин.; состояние {item.StateLabel}.");
+            task.Priority = 10;
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            Console.WriteLine(ex.Message);
         }
 
-        PersonalTask hidden = new("TASK-205", "Проверка new", DateTime.Today, "Напоминание") { DurationMinutes = 1 };
-        WorkItem throughBase = hidden;
-        Console.WriteLine($"new: базовая ссылка — {throughBase.LabelForNewDemo()}; ссылка наследника — {hidden.LabelForNewDemo()}.");
-        Console.WriteLine($"override через базовую ссылку выбрал: {throughBase.Kind}.");
+        try
+        {
+            task.DurationMinutes = -30;
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+
+        // Вывод состояния объекта
+        Console.WriteLine($"ID: {task.Id}");
+        Console.WriteLine($"Название: {task.Title}");
+        Console.WriteLine($"Срок: {task.DueDate}");
+        Console.WriteLine($"Приоритет: {task.Priority}");
+        Console.WriteLine($"Длительность: {task.DurationMinutes}");
+
+        // Вычисляемое свойство
+        task.DurationMinutes = 90;
+
+        Console.WriteLine($"Минуты: {task.DurationMinutes}");
+        Console.WriteLine($"Часы: {task.DurationHours}");
+
+        // Изменение статуса
+        Console.WriteLine(task.State);
+
+        task.Start();
+        Console.WriteLine(task.State);
+
+        task.Complete();
+        Console.WriteLine(task.State);
+
+        try
+        {
+            task.Start();
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+
+        // Демонстрация required
+        RequiredTitleExample example = new RequiredTitleExample()
+        {
+            Title = "Купить продукты"
+        };
+
+        Console.WriteLine(example.Title);
+
+        // Демонстрация явного поля
+        ExplicitFieldExample explicitExample = new ExplicitFieldExample();
+
+        explicitExample.DurationMinutes = 60;
+
+        Console.WriteLine(explicitExample.DurationMinutes);
+
+        // task.Id = "TASK-002";
+        // CS8852: изменение init-свойства.
+
+        // RequiredTitleExample invalid = new RequiredTitleExample();
+        // CS9035: обязательное свойство не задано.
+
     }
 
-    private static void RunInterfaceDemo()
+    static void RunInheritanceDemo()
     {
-        Console.WriteLine("2.3.3 ICompletable задаёт завершение, ISummarizable — краткую сводку.");
-        PlannerBoard board = CreateBoard();
-        PersonalTask personal = (PersonalTask)board.Items.Single(x => x.Id == "TASK-101");
-        TripTask trip = (TripTask)board.Items.Single(x => x.Id == "TRIP-102");
-        ICompletable completable = personal;
-        // Ожидается: default-метод печатает сообщение; явный Complete меняет состояние через интерфейс.
-        completable.PrintDefault();
-        completable.Complete();
+        Console.WriteLine("\n=== 2.3.2. Наследование ===");
+
+        PersonalTask personal = new PersonalTask(
+            "TASK-001",
+            "Купить продукты",
+            DateTime.Today
+        )
+        {
+            Reminder = "После работы"
+        };
+
+        TripTask trip = new TripTask(
+            "TASK-002",
+            "Поездка",
+            DateTime.Today.AddDays(5)
+        )
+        {
+            Destination = "Москва"
+        };
+
+        List<WorkItem> tasks = new List<WorkItem>();
+
+        tasks.Add(personal);
+        tasks.Add(trip);
+
+        foreach (WorkItem item in tasks)
+        {
+            Console.WriteLine(item.GetTaskType());
+            Console.WriteLine(item.GetDescription());
+
+            if (item is TripTask tripTask)
+            {
+                Console.WriteLine(tripTask.Destination);
+            }
+        }
+
+        Console.WriteLine("\n=== Скрытие методов ===");
+
+        Child child = new Child();
+        Parent parent = child;
+
+        child.Show();
+        parent.Show();
+    }
+
+    static void RunInterfaceDemo()
+    {
+        System.Console.WriteLine("\n=== 2.3.3. Интерфейсы ===");
+
+        PersonalTask personal = new PersonalTask(
+            "TASK-001",
+            "Купить продукты",
+            DateTime.Today
+        );
+
+        TripTask trip = new TripTask(
+            "TASK-002",
+            "Поездка",
+            DateTime.Today.AddDays(5)
+        )
+        {
+            Destination = "Москва"
+        };
+
         ShowSummary(personal);
         ShowSummary(trip);
+
+        ICompletable completable = personal;
+        completable.Complete();
+
+        ISummarizable summary = personal;
+        System.Console.WriteLine(summary.GetSummary());
+
+        summary.PrintSummary();
     }
 
-    private static void RunCatalogDemo()
+    static void RunCatalogDemo()
     {
-        Console.WriteLine("2.3.4 В каталоге четыре задачи двух типов; повторный ID отклоняется.");
-        Catalog<WorkItem> catalog = CreateCatalog(CreateBoard());
-        // Ожидается: в каталоге четыре задачи, дубликат отклонён, ID не найден, индекс 99 вызывает исключение.
-        string? foundById = catalog["TRIP-102"]?.Title;
-        string? missingById = catalog["MISSING"]?.Title;
-        Console.WriteLine($"По позиции [0]: {catalog[0].Title}.");
-        Console.WriteLine($"По ID [TRIP-102]: {foundById ?? "не найден"}.");
-        bool duplicateAdded = catalog.Add(new PersonalTask("TASK-101", "Повторный ID", DateTime.Today, "Нет"));
-        Console.WriteLine($"Повторный ID добавлен: {duplicateAdded}.");
-        Console.WriteLine($"Отсутствующий ID возвращает: {missingById ?? "null"}.");
-        try { Console.WriteLine(catalog[99].Title); }
-        catch (ArgumentOutOfRangeException) { Console.WriteLine("Отсутствующая позиция вызывает ArgumentOutOfRangeException."); }
-        // Catalog<string> invalid = new Catalog<string>(); // string не реализует IIdentifiable.
-        // Ограничение where позволяет контейнеру обращаться к item.Id.
+        System.Console.WriteLine("\n=== 2.3.4 Контейнер ===");
+
+        Catalog<WorkItem> catalog = new Catalog<WorkItem>();
+
+        PersonalTask task1 = new PersonalTask(
+            "TASK-001", "Купить продукты", DateTime.Today
+        );
+
+        PersonalTask task2 = new PersonalTask(
+            "TASK-002", "Сделать лабораторную", DateTime.Today
+        );
+
+        TripTask task3 = new TripTask(
+            "TASK-003", "Поездка в Москву", DateTime.Today
+        );
+
+        TripTask task4 = new TripTask(
+            "TASK-004", "Поездка в СПб", DateTime.Today
+        );
+
+        catalog.Add(task1);
+        catalog.Add(task2);
+        catalog.Add(task3);
+        catalog.Add(task4);
+
+        foreach (WorkItem item in catalog)
+        {
+            System.Console.WriteLine($"{item.Id}: {item.Title}");
+        }
+
+        System.Console.WriteLine(catalog[0].Title);
+
+        System.Console.WriteLine(catalog["TASK-003"]?.Title);
+
+        System.Console.WriteLine($"Добавлен дубликат: {catalog.Add(task1)}");
+
+        if (catalog["TASK-999"] == null)
+        {
+            System.Console.WriteLine("Задача не найдена");
+        }
+
+        try
+        {
+            System.Console.WriteLine(catalog[100].Title);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            System.Console.WriteLine("Неверный индекс");
+        }
+
+        // Catalog<int> invalid = new Catalog<int>();
+        // CS0315: int не соответствует ограничению where.
     }
 
-    private static void RunVarianceDemo()
+    static void RunVarianceDemo()
     {
-        Console.WriteLine("2.3.5 ISource отдаёт объект, IHandler принимает его.");
-        PersonalTask sample = (PersonalTask)CreateBoard().Items[0];
-        ISource<PersonalTask> specificSource = new TaskSource<PersonalTask>(sample);
-        ISource<WorkItem> generalSource = specificSource;
-        WorkItem produced = generalSource.Get();
-        IHandler<WorkItem> generalHandler = new WorkItemHandler();
-        IHandler<PersonalTask> specificHandler = generalHandler;
-        // Ожидается: ковариантный источник отдаёт задачу, контравариантный обработчик принимает личное дело.
-        Console.WriteLine($"Ковариантный источник вернул: {produced.Title}.");
-        specificHandler.Handle(specificSource.Get());
+        System.Console.WriteLine("\n=== 2.3.5 Вариантность ===");
+
+        ISource<PersonalTask> personalSource = new TaskSource();
+        ISource<WorkItem> workSource = personalSource;
+
+        WorkItem task = workSource.Get();
+
+        System.Console.WriteLine(task.Title);
+
+        IHandler<WorkItem> workHandler = new TaskHandler();
+        IHandler<PersonalTask> personalHander = workHandler;
+
+        PersonalTask personal = personalSource.Get();
+
+        personalHander.Handle(personal);
     }
 
-    private static void RunEqualityDemo()
+    static void RunEqualityDemo()
     {
-        Console.WriteLine("2.3.6 CategoryCode равны, если совпадает код категории.");
-        CategoryCode first = new("STUDY", "Учёба");
-        CategoryCode equal = new("STUDY", "Другое название");
-        CategoryCode different = new("TRIP", "Поездки");
-        HashSet<CategoryCode> codes = [first, equal, different];
-        // Ожидается: равные коды дают один элемент множества, разные — второй.
-        Console.WriteLine($"Equals={first.Equals(equal)}; == {first == equal}; HashSet.Count={codes.Count}.");
-        Console.WriteLine($"Хеши равных совпали: {first.GetHashCode() == equal.GetHashCode()}; сравнение с null: {first == null}.");
+        System.Console.WriteLine("\n=== 2.3.6 Равенство ===");
+
+        CategoryCode a = new CategoryCode("PERSONAL");
+        CategoryCode b = new CategoryCode("PERSONAL");
+        CategoryCode c = new CategoryCode("TRIP");
+
+        System.Console.WriteLine(a.Equals(b));
+        System.Console.WriteLine(a.Equals((object)b));
+        System.Console.WriteLine(a == b);
+        System.Console.WriteLine(a == c);
+        System.Console.WriteLine(a != c);
+
+        System.Console.WriteLine(a == null);
+        System.Console.WriteLine(a.Equals(null));
+
+        System.Console.WriteLine(a.GetHashCode() == b.GetHashCode());
+
+        HashSet<CategoryCode> categories = new HashSet<CategoryCode>();
+
+        categories.Add(a);
+        categories.Add(b);
+        categories.Add(c);
+
+        System.Console.WriteLine(categories.Count);
+
+        WorkItem task = new PersonalTask(
+            "TASK-001",
+            "Купить продукты",
+            DateTime.Today
+        );
+
+        System.Console.WriteLine(task);
     }
 
-    private static void RunDurationDemo()
+    static void RunOperatorsDemo()
     {
-        Console.WriteLine("2.3.7 Сложение объединяет затраты времени; предел одной задачи — сутки.");
-        DurationMinutes preparation = (DurationMinutes)45;
-        DurationMinutes travel = (DurationMinutes)30;
-        DurationMinutes total = preparation + travel;
-        int asNumber = total;
-        // Ожидается: 45 + 30 = 75 минут; неверные значения и переполнение обработаны ниже.
-        Console.WriteLine($"{preparation} + {travel} = {total}; больше? {preparation > travel}; implicit int={asNumber}.");
-        Console.WriteLine($"Исходные значения не изменились: {preparation}, {travel}.");
-        try { DurationMinutes invalid = (DurationMinutes)(-5); }
-        catch (ArgumentOutOfRangeException ex) { Console.WriteLine($"Неверная длительность отклонена: {ex.Message}"); }
-        try { DurationMinutes tooLong = (DurationMinutes)1440 + (DurationMinutes)1; }
-        catch (ArgumentOutOfRangeException ex) { Console.WriteLine($"Сумма длиннее суток отклонена: {ex.Message}"); }
-        try { int overflow = checked(int.MaxValue + int.Parse("1")); }
-        catch (OverflowException ex) { Console.WriteLine($"checked обнаружил переполнение int: {ex.Message}"); }
+        Console.WriteLine("\n=== 2.3.7 Операторы ===");
+
+        DurationMinutes a = new DurationMinutes(60);
+        DurationMinutes b = new DurationMinutes(90);
+
+        // Сложение
+        DurationMinutes sum = a + b;
+
+        Console.WriteLine(sum.Value); // 150
+
+        // Исходные значения не изменились
+        Console.WriteLine(a.Value); // 60
+        Console.WriteLine(b.Value); // 90
+
+        // Сравнение
+        Console.WriteLine(a > b); // False
+        Console.WriteLine(a < b); // True
+
+        // Неявное преобразование
+        int minutes = sum;
+        Console.WriteLine(minutes); // 150
+
+        // Явное преобразование
+        DurationMinutes duration = (DurationMinutes)120;
+        Console.WriteLine(duration.Value); // 120
+
+        // Недопустимое значение
+        try
+        {
+            DurationMinutes invalid = (DurationMinutes)(-10);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            Console.WriteLine("Недопустимая длительность");
+        }
+
+        // Превышение допустимой длительности
+        try
+        {
+            DurationMinutes first = new DurationMinutes(1000);
+            DurationMinutes second = new DurationMinutes(500);
+
+            DurationMinutes invalid = first + second;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            Console.WriteLine("Превышена максимальная длительность");
+        }
     }
 
-    private static void RunExtensionDemo()
+    static void RunExtensionDemo()
     {
-        Console.WriteLine("2.3.8 Классический метод расширения и свойство из extension-блока.");
-        PlannerBoard board = CreateBoard();
-        WorkItem task = board.Items[0];
-        // Ожидается: методы расширения возвращают подпись и состояние срока; partial-свойство выводит число задач.
-        Console.WriteLine($"Подпись: {task.ToShortLabel()}.");
-        Console.WriteLine($"Срок: {task.IsOverdue}; {board.BoardName}.");
-        board.ShowWelcome();
+        Console.WriteLine("\n=== 2.3.8 Расширения и partial ===");
+
+        WorkItem task = new PersonalTask(
+            "TASK-001",
+            "Купить продукты",
+            DateTime.Today
+        );
+
+        task.Priority = 5;
+
+        // Метод расширения
+        Console.WriteLine(task.IsCompleted()); // False
+
+        task.Complete();
+
+        Console.WriteLine(task.IsCompleted()); // True
+
+        // Свойство расширения
+        Console.WriteLine(task.IsHighPriority); // True
+
+        // Partial-класс
+        PlannerBoard board = new PlannerBoard();
+
+        board.Tasks.Add(task);
+
+        Console.WriteLine(board.DisplayText);
+
+        board.PrintTasks();
     }
 
-    private static void RunRecordDemo()
+    static void RunRecordDemo()
     {
-        Console.WriteLine("2.3.9 Record сравнивается по данным; with создаёт копию.");
-        SummaryFilter filter = new(TaskState.Planned, 2);
-        SummaryFilter equalFilter = new(TaskState.Planned, 2);
-        SummaryFilter changed = filter with { MinimumPriority = 4 };
-        // Ожидается: фильтры с одинаковыми данными равны, with оставляет исходный порог равным 2.
-        Console.WriteLine($"Равны по данным: {filter == equalFilter}; исходный порог {filter.MinimumPriority}, копия {changed.MinimumPriority}.");
+        System.Console.WriteLine("\n=== 2.3.9 Record и анонимные типы");
 
-        var summaries = CreateCatalog(CreateBoard())
-            .Select(item => new { item.Title, item.StateLabel, Effort = item.CalculateEffort() });
-        foreach (var summary in summaries) Console.WriteLine($"{summary.Title}: {summary.StateLabel}, {summary.Effort} мин.");
-        Console.WriteLine("Анонимный тип подходит для временной сводки; WorkItem хранит постоянные данные и поведение.");
+        SummaryFilter a = new SummaryFilter(TaskState.Created, 1);
+        SummaryFilter b = new SummaryFilter(TaskState.Created, 1);
+
+        System.Console.WriteLine(a == b);
+
+        SummaryFilter c = a with { MinPriority = 4 };
+
+        System.Console.WriteLine(a.MinPriority);
+        System.Console.WriteLine(c.MinPriority);
+        System.Console.WriteLine(a == c);
+
+        Catalog<WorkItem> catalog = new Catalog<WorkItem>();
+
+        catalog.Add(new PersonalTask(
+            "TASK-001", "Купить продукты", DateTime.Today)
+        {
+            DurationMinutes = 30
+        });
+
+        catalog.Add(new PersonalTask(
+            "TASK-002", "Сделать лабораторную", DateTime.Today)
+        {
+            DurationMinutes = 120
+        });
+
+        catalog.Add(new TripTask(
+            "TASK-003", "Поездка в Москву", DateTime.Today)
+        {
+            DurationMinutes = 480
+        });
+
+        catalog.Add(new TripTask(
+            "TASK-004", "Поездка в Петербург", DateTime.Today)
+        {
+            DurationMinutes = 180
+        });
+
+        var summary = catalog.Select(task => new
+        {
+            Title = task.Title,
+            State = task.State,
+            Hours = task.DurationMinutes / 60.0
+        });
+
+        foreach (var item in summary)
+        {
+            System.Console.WriteLine($"{item.Title} | {item.State} | {item.Hours} ч.");
+        }
     }
 
-    private static PlannerBoard CreateBoard()
+    static void RunMainScenario()
     {
-        PlannerBoard board = new();
-        board.Add(new PersonalTask("TASK-101", "Подготовить отчёт", DateTime.Today.AddDays(2), "Вечером повторить план") { Priority = 4, DurationMinutes = 90 });
-        board.Add(new TripTask("TRIP-102", "Поездка в университет", DateTime.Today.AddDays(5), "Великий Новгород") { Priority = 3, DurationMinutes = 120 });
-        board.Add(new PersonalTask("TASK-103", "Позвонить преподавателю", DateTime.Today.AddDays(1), "После пары") { Priority = 2, DurationMinutes = 15 });
-        board.Add(new TripTask("TRIP-104", "Сходить в музей", DateTime.Today.AddDays(7), "Музей истории") { Priority = 2, DurationMinutes = 60 });
-        return board;
+        Console.WriteLine("\n=== ПЛАНИРОВЩИК ДЕЛ И ПОЕЗДОК ===");
+
+        PlannerBoard board = new PlannerBoard();
+
+        PersonalTask task1 = new PersonalTask(
+            "TASK-001", "Купить продукты", DateTime.Today)
+        {
+            Priority = 2,
+            DurationMinutes = 30,
+            Reminder = "После работы"
+        };
+
+        PersonalTask task2 = new PersonalTask(
+            "TASK-002", "Сделать лабораторную", DateTime.Today)
+        {
+            Priority = 5,
+            DurationMinutes = 120
+        };
+
+        TripTask task3 = new TripTask(
+            "TASK-003", "Поездка в Москву", DateTime.Today.AddDays(1))
+        {
+            Priority = 4,
+            DurationMinutes = 480,
+            Destination = "Москва"
+        };
+
+        TripTask task4 = new TripTask(
+            "TASK-004", "Поездка в Петербург", DateTime.Today.AddDays(2))
+        {
+            Priority = 3,
+            DurationMinutes = 180,
+            Destination = "Санкт-Петербург"
+        };
+
+        board.Tasks.Add(task1);
+        board.Tasks.Add(task2);
+        board.Tasks.Add(task3);
+        board.Tasks.Add(task4);
+
+        task1.Complete();
+        task2.Start();
+
+        Console.WriteLine(board.DisplayText);
+        board.PrintTasks();
+
+        int totalMinutes = 0;
+        int totalTasks = 0;
+        int completedTasks = 0;
+
+        foreach (WorkItem task in board.Tasks)
+        {
+            totalMinutes += task.DurationMinutes;
+            totalTasks++;
+
+            if (task.IsCompleted())
+            {
+                completedTasks++;
+            }
+        }
+
+        Console.WriteLine($"Всего задач: {totalTasks}");
+        Console.WriteLine($"Завершено: {completedTasks}");
+        Console.WriteLine($"Общая длительность: {totalMinutes} мин.");
+        Console.WriteLine($"Общая длительность: {totalMinutes / 60.0} ч.");
     }
 
-    private static Catalog<WorkItem> CreateCatalog(PlannerBoard board)
+    static void ShowSummary(ISummarizable item)
     {
-        Catalog<WorkItem> catalog = new();
-        foreach (WorkItem item in board.Items) catalog.Add(item);
-        return catalog;
+        System.Console.WriteLine(item.GetSummary());
     }
-
-    private static void ShowSummary(ISummarizable item) => Console.WriteLine(item.Summary());
 }

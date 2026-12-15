@@ -1,0 +1,1 @@
+public record SummaryFilter(TaskState State, int MinPriority);
